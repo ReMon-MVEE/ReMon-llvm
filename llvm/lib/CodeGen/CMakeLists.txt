@@ -1,4 +1,5 @@
 add_llvm_component_library(LLVMCodeGen
+  Atomicize.cpp
   AggressiveAntiDepBreaker.cpp
   AllocationOrder.cpp
   Analysis.cpp
@@ -160,6 +161,7 @@ add_llvm_component_library(LLVMCodeGen
   ScheduleDAGPrinter.cpp
   ScoreboardHazardRecognizer.cpp
   ShadowStackGCLowering.cpp
+  ShmSupport.cpp
   ShrinkWrap.cpp
   SjLjEHPrepare.cpp
   SlotIndexes.cpp

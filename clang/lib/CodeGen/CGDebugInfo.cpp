@@ -936,6 +936,9 @@ llvm::DIType *CGDebugInfo::CreateQualifiedType(QualType Ty,
   } else if (Qc.hasRestrict()) {
     Tag = llvm::dwarf::DW_TAG_restrict_type;
     Qc.removeRestrict();
+  } else if (Qc.hasNonSync()) {
+    Tag = llvm::dwarf::DW_TAG_restrict_type;
+    Qc.removeNonSync();
   } else {
     assert(Qc.empty() && "Unknown type qualifier for debug info");
     return getOrCreateType(QualType(T, 0), Unit);

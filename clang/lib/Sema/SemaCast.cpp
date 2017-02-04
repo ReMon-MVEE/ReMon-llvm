@@ -3202,6 +3202,51 @@ ExprResult Sema::BuildCStyleCastExpr(SourceLocation LPLoc,
   Op.DestRange = CastTypeInfo->getTypeLoc().getSourceRange();
   Op.OpRange = SourceRange(LPLoc, CastExpr->getEndLoc());
 
+  // GHUMVEE patch - forbid pointer to pointer casts if exactly
+  // one of the pointers points to an atomic type
+  if (getLangOpts().Atomicize)
+  {
+    QualType DestType = Op.DestType;
+    QualType SrcType = Op.SrcExpr.get()->getType();
+
+    if (DestType->isPointerType() && SrcType->isPointerType())
+    {
+      if (SrcType->getPointeeType()->isAtomicType() &&
+              !DestType->getPointeeType()->isAtomicType())
+      {
+		  if (DestType->getPointeeType().isNonSyncQualified())
+		  {
+			  llvm::errs() << "Allowing cast that discards atomic qualifier because dest type is non-sync qualified.\n";
+		  }
+		  else
+		  {
+			  Op.Self.Diag(Op.OpRange.getBegin(), diag::err_illegal_atomic_pointer_cast)
+				  << Op.SrcExpr.get()->getType() << DestType << Op.OpRange;
+			  Op.SrcExpr = ExprError();
+			  return ExprError();
+		  }
+      }
+
+      // also do this for pointers to volatile vars
+      if (SrcType->getPointeeType().isVolatileQualified() &&
+		  !DestType->getPointeeType().isVolatileQualified())
+      {
+		  if (SrcType->getPointeeType().isNonSyncQualified() ||
+			  DestType->getPointeeType().isNonSyncQualified())
+		  {
+			  llvm::errs() << "Allowing cast that discards volatile qualifier because source type is non-sync qualified.\n";
+		  }
+		  else
+		  {
+			  Op.Self.Diag(Op.OpRange.getBegin(), diag::err_illegal_volatile_pointer_cast)
+				  << Op.SrcExpr.get()->getType() << DestType << Op.OpRange;
+			  Op.SrcExpr = ExprError();
+			  return ExprError();
+		  }
+	  }
+    }
+  }
+
   if (getLangOpts().CPlusPlus) {
     Op.CheckCXXCStyleCast(/*FunctionalCast=*/ false,
                           isa<InitListExpr>(CastExpr));

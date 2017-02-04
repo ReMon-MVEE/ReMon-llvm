@@ -2974,6 +2974,13 @@ QualType ASTContext::getAddrSpaceQualType(QualType T,
   return getExtQualType(TypeNode, Quals);
 }
 
+QualType ASTContext::getNonSyncQualType(QualType T) const {
+  QualifierCollector Quals;
+  const Type *TypeNode = Quals.strip(T);
+  Quals.setNonSync();
+  return getExtQualType(TypeNode, Quals);
+}
+
 QualType ASTContext::removeAddrSpaceQualType(QualType T) const {
   // If the type is not qualified with an address space, just return it
   // immediately.

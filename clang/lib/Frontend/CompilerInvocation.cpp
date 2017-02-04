@@ -3660,6 +3660,9 @@ bool CompilerInvocation::ParseLangArgs(LangOptions &Opts, ArgList &Args,
     Opts.setSYCLVersion(LangOptions::SYCL_Default);
   }
 
+  if (Args.hasArg(OPT_fatomicize))
+      Opts.Atomicize = true;
+
   if (Opts.ObjC) {
     if (Arg *arg = Args.getLastArg(OPT_fobjc_runtime_EQ)) {
       StringRef value = arg->getValue();

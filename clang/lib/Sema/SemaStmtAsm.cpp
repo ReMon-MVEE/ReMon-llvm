@@ -260,6 +260,74 @@ StmtResult Sema::ActOnGCCAsmStmt(SourceLocation AsmLoc, bool IsSimple,
   llvm::StringMap<bool> FeatureMap;
   Context.getFunctionFeatureMap(FeatureMap, FD);
 
+  // In atomicize mode, check if the inline asm block contains atomic instructions.
+  // If so, figure out if their operands are properly qualified.
+  if (getLangOpts().Atomicize)
+  {
+	  Expr* expr = nullptr;
+	  std::set<Expr*> qualifiedExprs;
+    bool isAtomic = false;
+    bool hasControlFlow = false;
+    bool haveMemoryOperands = false;
+
+    std::string lower = AsmString->getString().lower();
+
+    if (lower.find("lock") != std::string::npos ||
+        lower.find("xchg") != std::string::npos)
+      isAtomic = true;
+
+    if (lower.find("jmp") != std::string::npos ||
+        lower.find("call") != std::string::npos)
+      hasControlFlow = true;
+
+    if (isAtomic && hasControlFlow)
+      return StmtError(Diag(expr->getBeginLoc(), diag::err_asm_atomic_op_has_control_flow));
+
+	  for (unsigned i = 0; i != NumOutputs + NumInputs; ++i)
+	  {
+		  expr = Exprs[i];
+
+      // Look at the constraints to see if this is a memory operand
+      if (!haveMemoryOperands)
+      {
+        auto Constraint = Constraints[i]->getString().str();
+        if (Constraint.find('m') != std::string::npos ||    // memory operand
+            Constraint.find('o') != std::string::npos ||      // memory operand with offsettable address
+            Constraint.find('<') != std::string::npos ||      // memory operand with autodecrement addressing
+            Constraint.find('>') != std::string::npos ||      // memory operand with autoincrement addressing
+            Constraint.find('g') != std::string::npos ||      // register, memory, or immediate operand
+            Constraint.find('X') != std::string::npos)        // any operand
+          haveMemoryOperands = true;
+      }
+
+
+      // true if the expr is a pointer to a volatile or atomic qualified variable that is not marked as nonsync
+      bool isQualifiedPointer = expr->getType()->isPointerType() &&
+                                 (expr->getType()->getPointeeType()->isAtomicType() ||
+                                  expr->getType()->getPointeeType().isVolatileQualified()) &&
+                                 !expr->getType()->getPointeeType().isNonSyncQualified();
+      // true if the expr is a volatile or atomic qualified variable that is not marked as nonsync
+      bool isQualifiedNonPointer = (expr->getType()->isAtomicType()
+                                    || expr->getType().isVolatileQualified()) &&
+          !expr->getType().isNonSyncQualified();
+
+		  if (isQualifiedPointer || isQualifiedNonPointer)
+      {
+        qualifiedExprs.insert(expr);
+
+        if (qualifiedExprs.size() > 1)
+        {
+          return StmtError(Diag(expr->getBeginLoc(),
+                                diag::err_asm_atomic_operand));
+        }
+      }
+	  }
+
+    if (isAtomic && haveMemoryOperands && qualifiedExprs.size() != 1)
+      return StmtError(Diag(expr->getBeginLoc(), diag::err_asm_atomic_op_has_no_atomic_operands));
+  }
+
+
   for (unsigned i = 0; i != NumOutputs; i++) {
     StringLiteral *Literal = Constraints[i];
     assert(Literal->isAscii());

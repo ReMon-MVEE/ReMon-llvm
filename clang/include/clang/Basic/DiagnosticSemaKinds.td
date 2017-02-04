@@ -7221,6 +7221,17 @@ def err_bad_static_cast_overload : Error<
 def err_bad_cstyle_cast_overload : Error<
   "address of overloaded function %0 cannot be cast to type %1">;
 
+def err_illegal_atomic_pointer_cast : Error<
+  "Cast from %0 to %1 discards Atomic qualifier. This is not allowed in -fatomicize mode.">;
+
+def err_illegal_volatile_pointer_cast : Error<
+  "Cast from %0 to %1 discards volatile qualifier. This is not allowed in -fatomicize mode.">;
+
+def err_sync_call_requires_volatile : Error<
+  "Argument '%0' of type %1 passed to builtin sync function is not volatile qualified. This is not allowed in -fatomicize mode.">;
+
+def err_atomic_call_requires_volatile : Error<
+  "Argument '%0' of type %1 passed to builtin atomic function is not volatile qualified. This is not allowed in -fatomicize mode.">;
 
 def err_bad_cxx_cast_generic : Error<
   "%select{const_cast|static_cast|reinterpret_cast|dynamic_cast|"
@@ -8280,6 +8291,10 @@ def err_arc_typecheck_convert_incompatible_pointer : Error<
   "incompatible pointer types passing retainable parameter of type %0"
   "to a CF function expecting %1 type">;
 
+def err_atomic_to_non_atomic_pointer_assignment : Error<
+  "assignment operation discards Atomic qualifier of source type %0"
+  "target type is %1">;
+
 def err_builtin_fn_use : Error<"builtin functions must be directly called">;
 
 def warn_call_wrong_number_of_arguments : Warning<
@@ -8659,6 +8674,13 @@ let CategoryName = "Inline Assembly Issue" in {
     "invalid output constraint '%0' in asm">;
   def err_asm_invalid_lvalue_in_input : Error<
     "invalid lvalue in asm input for constraint '%0'">;
+  def err_asm_atomic_operand : Error<
+      "asm statement has multiple operands with atomic or volatile type qualifiers. This is not allowed in -fatomicize mode. Use C11 atomics instead!">;
+  def err_asm_atomic_op_has_control_flow : Error<
+      "asm statement containing atomic operations has control flow instructions. This is not allowed in -fatomicize mode. Use C11 atomics instead!">;
+  def err_asm_atomic_op_has_no_atomic_operands : Error<
+      "asm statement containing atomic operations has no operands with atomic or volatile type qualifiers. This is not allowed in -fatomicize mode!">;
+
   def err_asm_invalid_input_constraint : Error<
     "invalid input constraint '%0' in asm">;
   def err_asm_tying_incompatible_types : Error<

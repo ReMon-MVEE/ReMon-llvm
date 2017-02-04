@@ -1800,6 +1800,10 @@ defm use_line_directives : BoolFOption<"use-line-directives",
   PreprocessorOutputOpts<"UseLineDirectives">, DefaultFalse,
   PosFlag<SetTrue, [CC1Option], "Use #line in preprocessed output">, NegFlag<SetFalse>>;
 
+def fatomicize : Flag<["-"], "fatomicize">, Group<f_Group>, Flags<[CC1Option]>,
+  HelpText<"Enforce stronger pointer casting discipline for ReMon">;
+def fshm_support : Joined<["-"], "fshm_support=">, Group<f_Group>, Flags<[CC1Option]>,
+  HelpText<"Enable shared memory support for ReMon"> , MetaVarName<"<file>">;
 def ffreestanding : Flag<["-"], "ffreestanding">, Group<f_Group>, Flags<[CC1Option]>,
   HelpText<"Assert that the compilation takes place in a freestanding environment">,
   MarshallingInfoFlag<LangOpts<"Freestanding">>;

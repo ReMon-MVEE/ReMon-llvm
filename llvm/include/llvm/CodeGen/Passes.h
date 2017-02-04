@@ -539,6 +539,10 @@ namespace llvm {
   /// The pass transforms amx intrinsics to scalar operation if the function has
   /// optnone attribute or it is O0.
   FunctionPass *createX86LowerAMXIntrinsicsPass();
+
+  // GHUMVEE passes
+  ModulePass *createAtomicizePass();
+  FunctionPass *createShmSupportPass();
 } // End llvm namespace
 
 #endif

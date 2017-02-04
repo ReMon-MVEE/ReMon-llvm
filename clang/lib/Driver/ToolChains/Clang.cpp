@@ -6502,6 +6502,23 @@ void Clang::ConstructJob(Compilation &C, const JobAction &JA,
   if (!StatsFile.empty())
     CmdArgs.push_back(Args.MakeArgString(Twine("-stats-file=") + StatsFile));
 
+  // push the flag to the backend
+  if (const Arg *A = Args.getLastArg(options::OPT_fshm_support)) {
+    StringRef v = A->getValue();
+    CmdArgs.push_back("-mllvm");
+    CmdArgs.push_back(Args.MakeArgString("-shm_support=" + v));
+  }
+
+  // push the flag to the backend
+  if (Args.hasArg(options::OPT_fatomicize))
+  {
+    CmdArgs.push_back("-mllvm");
+    CmdArgs.push_back("-atomicize");
+
+    // forward langopt to cc1
+    CmdArgs.push_back("-fatomicize");
+  }
+
   // Forward -Xclang arguments to -cc1, and -mllvm arguments to the LLVM option
   // parser.
   // -finclude-default-header flag is for preprocessor,

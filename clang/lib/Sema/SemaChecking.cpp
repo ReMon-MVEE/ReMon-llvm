@@ -5382,6 +5382,14 @@ ExprResult Sema::BuildAtomicExpr(SourceRange CallRange, SourceRange ExprRange,
     return ExprError();
   }
 
+  // In -fatomicize mode, require the first arg to be volatile or atomic qualified
+  if (getLangOpts().Atomicize && !AtomTy.isVolatileQualified() &&
+      !AtomTy->isAtomicType()) {
+    Diag(ExprRange.getBegin(), diag::err_atomic_call_requires_volatile)
+      << Ptr->getType() << Ptr->getSourceRange();
+    return ExprError();
+  }
+
   switch (ValType.getObjCLifetime()) {
   case Qualifiers::OCL_None:
   case Qualifiers::OCL_ExplicitNone:
@@ -5685,6 +5693,14 @@ Sema::SemaBuiltinAtomicOverloaded(ExprResult TheCallResult) {
   if (ValType.isConstQualified()) {
     Diag(DRE->getBeginLoc(), diag::err_atomic_builtin_cannot_be_const)
         << FirstArg->getType() << FirstArg->getSourceRange();
+    return ExprError();
+  }
+
+  // In -fatomicize mode, require the first arg to be volatile or atomic qualified
+  if (getLangOpts().Atomicize && !ValType.isVolatileQualified() &&
+      !ValType->isAtomicType()) {
+    Diag(DRE->getBeginLoc(), diag::err_sync_call_requires_volatile)
+      << FirstArg->getType() << FirstArg->getSourceRange();
     return ExprError();
   }
 
