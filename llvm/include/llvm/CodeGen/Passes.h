@@ -600,6 +600,10 @@ namespace llvm {
 
   /// Lowers KCFI operand bundles for indirect calls.
   FunctionPass *createKCFIPass();
+
+  // GHUMVEE passes
+  ModulePass *createAtomicizePass();
+  FunctionPass *createShmSupportPass();
 } // End llvm namespace
 
 #endif

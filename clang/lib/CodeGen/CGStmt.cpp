@@ -2515,6 +2515,7 @@ void CodeGenFunction::EmitAsmStmt(const AsmStmt &S) {
 
   // Keep track of defined physregs.
   llvm::SmallSet<std::string, 8> PhysRegOutputs;
+  std::map<const Expr*, size_t> ExprToIndexMap;
 
   // An inline asm can be marked readonly if it meets the following conditions:
   //  - it doesn't have any sideeffects
@@ -2628,6 +2629,7 @@ void CodeGenFunction::EmitAsmStmt(const AsmStmt &S) {
       Constraints += "=*";
       Constraints += OutputConstraint;
       ReadOnly = ReadNone = false;
+      ExprToIndexMap.insert(std::make_pair(OutExpr, Args.size()-1));
     }
 
     if (Info.isReadWrite()) {
@@ -2745,6 +2747,7 @@ void CodeGenFunction::EmitAsmStmt(const AsmStmt &S) {
     ArgElemTypes.push_back(ArgElemType);
     Args.push_back(Arg);
     Constraints += InputConstraint;
+    ExprToIndexMap.insert(std::make_pair(InputExpr, Args.size()-1));
   }
 
   // Append the "input" part of inout constraints.
@@ -2852,6 +2855,38 @@ void CodeGenFunction::EmitAsmStmt(const AsmStmt &S) {
   llvm::InlineAsm *IA = llvm::InlineAsm::get(
       FTy, AsmString, Constraints, HasSideEffect,
       /* IsAlignStack */ false, AsmDialect, HasUnwindClobber);
+
+  if (getLangOpts().Atomicize)
+  {
+	  const Expr* expr = nullptr;
+    unsigned Outputs   = S.getNumOutputs();
+	  unsigned Inputs    = S.getNumInputs();
+
+    // Outputs first, then inputs, then inoutargs
+    // There's not guarantee that all outputs appear in the list, however
+	  for (unsigned i = 0; i != Inputs+Outputs; ++i)
+	  {
+		  if (i < Outputs)
+			  expr = S.getOutputExpr(i);
+		  else
+			  expr = S.getInputExpr(i-Outputs);
+
+		  if ((expr->getType()->isPointerType() &&
+               (expr->getType()->getPointeeType()->isAtomicType() ||
+                   expr->getType()->getPointeeType().isVolatileQualified())) ||
+          (expr->getType()->isAtomicType() ||
+              expr->getType().isVolatileQualified()))
+		  {
+        auto IndexIt = ExprToIndexMap.find(expr);
+        unsigned realIdx = i;
+        if (IndexIt != ExprToIndexMap.end())
+          realIdx = IndexIt->second;
+
+			  IA->setAtomicOperand(realIdx);
+		  }
+	  }
+  }
+
   std::vector<llvm::Value*> RegResults;
   llvm::CallBrInst *CBR;
   llvm::DenseMap<llvm::BasicBlock *, SmallVector<llvm::Value *, 4>>

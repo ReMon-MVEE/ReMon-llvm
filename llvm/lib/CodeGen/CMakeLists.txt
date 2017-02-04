@@ -36,6 +36,7 @@ add_llvm_component_library(LLVMCodeGenTypes
   )
 
 add_llvm_component_library(LLVMCodeGen
+  Atomicize.cpp
   AggressiveAntiDepBreaker.cpp
   AllocationOrder.cpp
   Analysis.cpp
@@ -224,6 +225,7 @@ add_llvm_component_library(LLVMCodeGen
   ScoreboardHazardRecognizer.cpp
   SelectOptimize.cpp
   ShadowStackGCLowering.cpp
+  ShmSupport.cpp
   ShrinkWrap.cpp
   SjLjEHPrepare.cpp
   SlotIndexes.cpp

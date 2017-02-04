@@ -3259,6 +3259,12 @@ def WarnUnusedResult : InheritableAttr {
   }];
 }
 
+def NonSync : DeclOrTypeAttr {
+  let Spellings = [GCC<"nonsync">];
+  let Subjects = SubjectList<[Var]>;
+  let Documentation = [Undocumented];
+}
+
 def Weak : InheritableAttr {
   let Spellings = [GCC<"weak">];
   let Subjects = SubjectList<[Var, Function, CXXRecord]>;

@@ -2607,6 +2607,12 @@ defm keep_system_includes : BoolFOption<"keep-system-includes",
           "is not guaranteed.\n\nOnly valid with -E.">,
   NegFlag<SetFalse>>;
 
+def fatomicize : Flag<["-"], "fatomicize">, Group<f_Group>,
+  Visibility<[ClangOption, CC1Option]>,
+  HelpText<"Enforce stronger pointer casting discipline for ReMon">;
+def fshm_support : Joined<["-"], "fshm_support=">, Group<f_Group>,
+  Visibility<[ClangOption, CC1Option]>,
+  HelpText<"Enable shared memory support for ReMon"> , MetaVarName<"<file>">;
 def ffreestanding : Flag<["-"], "ffreestanding">, Group<f_Group>,
   Visibility<[ClangOption, CC1Option]>,
   HelpText<"Assert that the compilation takes place in a freestanding environment">,

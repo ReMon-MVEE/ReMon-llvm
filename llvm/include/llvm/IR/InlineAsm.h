@@ -48,6 +48,8 @@ private:
   bool IsAlignStack;
   AsmDialect Dialect;
   bool CanThrow;
+  bool HaveAtomicOperand;
+  unsigned AtomicOperand;
 
   InlineAsm(FunctionType *Ty, const std::string &AsmString,
             const std::string &Constraints, bool hasSideEffects,
@@ -72,6 +74,10 @@ public:
   bool isAlignStack() const { return IsAlignStack; }
   AsmDialect getDialect() const { return Dialect; }
   bool canThrow() const { return CanThrow; }
+
+	bool haveAtomicOperand() const { return HaveAtomicOperand; }
+    unsigned getAtomicOperand() const { return AtomicOperand; }
+    void setAtomicOperand(unsigned i) { AtomicOperand = i; HaveAtomicOperand = true; }
 
   /// getType - InlineAsm's are always pointers.
   ///

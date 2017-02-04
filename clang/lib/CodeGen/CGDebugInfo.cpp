@@ -982,6 +982,10 @@ static llvm::dwarf::Tag getNextQualifier(Qualifiers &Q) {
     Q.removeRestrict();
     return llvm::dwarf::DW_TAG_restrict_type;
   }
+  if (Q.hasNonSync()) {
+    Q.removeNonSync();
+    return llvm::dwarf::DW_TAG_restrict_type;
+  }
   return (llvm::dwarf::Tag)0;
 }
 

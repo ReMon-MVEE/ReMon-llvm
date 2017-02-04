@@ -8901,6 +8901,10 @@ static void processTypeAttrs(TypeProcessingState &state, QualType &type,
       HandleAddressSpaceTypeAttribute(type, attr, state);
       attr.setUsedAsTypeAttr();
       break;
+    case ParsedAttr::AT_NonSync:
+      type = state.getSema().Context.getNonSyncQualType(type);
+      attr.setUsedAsTypeAttr();
+      break;
     OBJC_POINTER_TYPE_ATTRS_CASELIST:
       if (!handleObjCPointerTypeAttr(state, attr, type))
         distributeObjCPointerTypeAttr(state, attr, type);
