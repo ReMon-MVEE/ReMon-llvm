@@ -215,6 +215,9 @@ def OptimizeForSize : EnumAttr<"optsize", [FnAttr]>;
 /// Function must not be optimized.
 def OptimizeNone : EnumAttr<"optnone", [FnAttr]>;
 
+/// PIROP Trampoline
+def PiropTrampoline : EnumAttr<"pirop_trampoline", [FnAttr]>;
+
 /// Similar to byval but without a copy.
 def Preallocated : TypeAttr<"preallocated", [FnAttr, ParamAttr]>;
 

@@ -1220,9 +1220,14 @@ void CodeGenModule::Release() {
     }
   }
 
+
   // HLSL related end of code gen work items.
   if (LangOpts.HLSL)
     getHLSLRuntime().finishCodeGen();
+
+  if (!CodeGenOpts.AntiPIROP.empty())
+    getModule().setAntiPIROPCheckpointName(getCodeGenOpts().AntiPIROP);
+
 
   if (uint32_t PLevel = Context.getLangOpts().PICLevel) {
     assert(PLevel < 3 && "Invalid PIC Level");

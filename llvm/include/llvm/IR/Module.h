@@ -1051,6 +1051,10 @@ public:
 
   /// Set the target variant version build SDK version metadata.
   void setDarwinTargetVariantSDKVersion(VersionTuple Version);
+
+  /// Get/set what kind of AntiPIROP checkpoint to use
+  StringRef getAntiPIROPCheckpointName() const;
+  void setAntiPIROPCheckpointName(StringRef Name);
 };
 
 /// Given "llvm.used" or "llvm.compiler.used" as a global name, collect the

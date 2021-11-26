@@ -553,6 +553,16 @@ void tools::gnutools::Linker::ConstructJob(Compilation &C, const JobAction &JA,
     CmdArgs.push_back(ToolChain.getCompilerRTArgString(Args, "sync", ToolChain::FileType::FT_Static));
     CmdArgs.push_back("--no-whole-archive");
   }
+  if (Args.hasArg(options::OPT_fanti_pirop))
+  {
+    const Arg *A = Args.getLastArg(options::OPT_fanti_pirop);
+    StringRef Value = A->getValue();
+    if (!Value.startswith("only_trampolines")) {
+      CmdArgs.push_back("--whole-archive");
+      CmdArgs.push_back(ToolChain.getCompilerRTArgString(Args, "checkpoint", ToolChain::FileType::FT_Static));
+      CmdArgs.push_back("--no-whole-archive");
+    }
+  }
 
   if (D.CCCIsCXX() &&
       !Args.hasArg(options::OPT_nostdlib, options::OPT_nodefaultlibs,

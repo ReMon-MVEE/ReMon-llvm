@@ -604,6 +604,7 @@ namespace llvm {
   // GHUMVEE passes
   ModulePass *createAtomicizePass();
   FunctionPass *createShmSupportPass();
+  MachineFunctionPass *createPIROPTrampolineSplitterPass();
 } // End llvm namespace
 
 #endif

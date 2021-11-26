@@ -872,3 +872,15 @@ VersionTuple Module::getDarwinTargetVariantSDKVersion() const {
 void Module::setDarwinTargetVariantSDKVersion(VersionTuple Version) {
   addSDKVersionMD(Version, *this, "darwin.target_variant.SDK Version");
 }
+
+StringRef Module::getAntiPIROPCheckpointName() const {
+  Metadata *MD = getModuleFlag("anti-pirop-checkpoint-name");
+  if (auto *MDS = dyn_cast_or_null<MDString>(MD))
+    return MDS->getString();
+  return {};
+}
+
+void Module::setAntiPIROPCheckpointName(StringRef Name) {
+  MDString *ID = MDString::get(getContext(), Name);
+  addModuleFlag(ModFlagBehavior::Error, "anti-pirop-checkpoint-name", ID);
+}

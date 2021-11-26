@@ -675,6 +675,7 @@ lltok::Kind LLLexer::LexIdentifier() {
   KEYWORD(zero);
   KEYWORD(nzero);
   KEYWORD(pzero);
+  KEYWORD(pirop_trampoline);
 
   KEYWORD(type);
   KEYWORD(opaque);

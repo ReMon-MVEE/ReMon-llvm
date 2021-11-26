@@ -4017,6 +4017,11 @@ def stack_usage_file : Separate<["-"], "stack-usage-file">,
   HelpText<"Filename (or -) to write stack usage output to">,
   MarshallingInfoString<CodeGenOpts<"StackUsageOutput">>;
 
+def fanti_pirop : Joined<["-"], "fanti-pirop=">, Group<f_Group>,
+  Visibility<[ClangOption, CC1Option]>,
+  MarshallingInfoString<CodeGenOpts<"AntiPIROP">>,
+  HelpText<"Select which checkpointing function to use. Options: .">;
+
 defm unique_basic_block_section_names : BoolFOption<"unique-basic-block-section-names",
   CodeGenOpts<"UniqueBasicBlockSectionNames">, DefaultFalse,
   PosFlag<SetTrue, [], [ClangOption, CC1Option],

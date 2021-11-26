@@ -202,6 +202,9 @@ private:
   // Indicate that this basic block ends a section.
   bool IsEndSection = false;
 
+  // Indicate that this basic block is a trampoline
+  bool IsTrampoline = false;
+
   /// Indicate that this basic block is the indirect dest of an INLINEASM_BR.
   bool IsInlineAsmBrIndirectTarget = false;
 
@@ -665,6 +668,11 @@ public:
 
   /// Sets the section ID for this basic block.
   void setSectionID(MBBSectionID V) { SectionID = V; }
+
+  /// Returns true if this block is a trampoline.
+  bool isTrampoline() const { return IsTrampoline; }
+
+  void setIsTrampoline(bool V = true) { IsTrampoline = V; }
 
   /// Returns the MCSymbol marking the end of this basic block.
   MCSymbol *getEndSymbol() const;

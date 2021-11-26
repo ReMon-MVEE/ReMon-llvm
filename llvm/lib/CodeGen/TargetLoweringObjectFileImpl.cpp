@@ -1044,6 +1044,11 @@ MCSection *TargetLoweringObjectFileELF::getSectionForMachineBasicBlock(
     } else if (MBB.getSectionID() == MBBSectionID::ExceptionSectionID) {
       Name += ".text.eh.";
       Name += FunctionName;
+    } else if (MBB.isTrampoline()) {
+      Name += ".tramp.direct.";
+      Name += FunctionName;
+      Name += ".";
+      Name += std::to_string(MBB.getSectionID().Number);
     } else {
       Name += FunctionSectionName;
       if (TM.getUniqueBasicBlockSectionNames()) {

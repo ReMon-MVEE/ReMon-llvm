@@ -67,7 +67,8 @@ if(COMPILER_RT_BUILD_ORC)
   compiler_rt_build_runtime(orc)
 endif()
 
-if (COMPILER_RT_BUILD_SYNC)
+if (COMPILER_RT_BUILD_MVEE)
+  compiler_rt_build_runtime(checkpoint)
   compiler_rt_build_runtime(sync)
 endif()
 

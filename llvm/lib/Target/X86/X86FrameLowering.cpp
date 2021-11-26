@@ -45,6 +45,20 @@ STATISTIC(NumFunctionUsingPush2Pop2, "Number of funtions using push2/pop2");
 
 using namespace llvm;
 
+static const unsigned RotationDistance = 32;
+static llvm::cl::opt<unsigned> RotateReturnAddress(
+    "x86-rotate-ra", llvm::cl::Hidden, llvm::cl::init(0),
+    llvm::cl::desc("Rotate the return address on the stack."));
+// 1: all functions nopped
+// 2: all functions rotated
+// 3: even functions rotated, odd functions nopped
+// 4: odd functions rotated, even functions nopped
+// 5: even functions rotated, odd functions no changes
+// 6: odd functions rotated, even functions no changes
+static llvm::cl::opt<bool> OutputRotatedFunctions(
+    "rot-return-output", llvm::cl::Hidden, llvm::cl::init(false),
+    llvm::cl::desc("Output the rotated functions."));
+
 X86FrameLowering::X86FrameLowering(const X86Subtarget &STI,
                                    MaybeAlign StackAlignOverride)
     : TargetFrameLowering(StackGrowsDown, StackAlignOverride.valueOrOne(),
@@ -1503,6 +1517,51 @@ bool X86FrameLowering::needsDwarfCFI(const MachineFunction &MF) const {
   - for 32-bit code, substitute %e?? registers for %r??
 */
 
+static std::pair<bool, bool> determineRotation(const MachineFunction &MF) {
+  const MachineFrameInfo &MFI = MF.getFrameInfo();
+  bool InsertRotation = false;
+  bool InsertNop = false;
+
+  if (!(MF.getFunction().hasFnAttribute(Attribute::PiropTrampoline)
+        || (!MFI.hasCalls() && MF.getFunction().onlyReadsMemory()))) {
+    switch(RotateReturnAddress) {
+      case 1:
+        InsertRotation = false;
+        InsertNop = true;
+        break;
+      case 2:
+        InsertRotation = true;
+        InsertNop = false;
+        break;
+      case 3:
+        InsertRotation = MF.getFunctionNumber() % 2 == 0;
+        InsertNop = !InsertRotation;
+        break;
+      case 4:
+        InsertRotation = MF.getFunctionNumber() % 2 == 1;
+        InsertNop = !InsertRotation;
+        break;
+      case 5:
+        InsertRotation = MF.getFunctionNumber() % 2 == 0;
+        InsertNop = false;
+        break;
+      case 6:
+        InsertRotation = MF.getFunctionNumber() % 2 == 1;
+        InsertNop = false;
+        break;
+      default:
+        // Clear lowest bit
+        bool Direction = RotateReturnAddress & 1UL;
+        unsigned Salt = RotateReturnAddress & ~(1UL);
+        unsigned SaltedNumber = llvm::hash_value(MF.getFunctionNumber() ^ Salt);
+
+        InsertRotation = (SaltedNumber % 2) == Direction;
+        break;
+    }
+  }
+  return std::pair(InsertRotation, InsertNop);
+}
+
 void X86FrameLowering::emitPrologue(MachineFunction &MF,
                                     MachineBasicBlock &MBB) const {
   assert(&STI == &MF.getSubtarget<X86Subtarget>() &&
@@ -1540,6 +1599,26 @@ void X86FrameLowering::emitPrologue(MachineFunction &MF,
   // to determine the end of the prologue.
   DebugLoc DL;
   Register ArgBaseReg;
+
+  // Rotate return address upon function entry
+  if (RotateReturnAddress) {
+    bool InsertRotation, InsertNop;
+    std::tie(InsertRotation, InsertNop) = determineRotation(MF);
+
+    if (InsertRotation) {
+      if (!MBB.isLiveIn(X86::EFLAGS))
+        addRegOffset(BuildMI(MBB, MBBI, DL, TII.get(X86::ROL64mi)), StackPtr, true, 0)
+          .addImm(RotationDistance);
+    }
+    if (InsertNop) {
+      BuildMI(MBB, MBBI, DL, TII.get(X86::NOOPL))
+        .addReg(X86::RAX)
+        .addImm(1)
+        .addReg(X86::RAX)
+        .addImm(8)
+        .addReg(0);
+    }
+  }
 
   // Emit extra prolog for argument stack slot reference.
   if (auto *MI = X86FI->getStackPtrSaveMI()) {
@@ -2311,6 +2390,29 @@ void X86FrameLowering::emitEpilogue(MachineFunction &MF,
   unsigned TailCallArgReserveSize = -X86FI->getTCReturnAddrDelta();
   bool HasFP = hasFP(MF);
   uint64_t NumBytes = 0;
+
+  // Rotate return address before function exit
+  if (RotateReturnAddress) {
+    bool InsertRotation, InsertNop;
+    std::tie(InsertRotation, InsertNop) = determineRotation(MF);
+
+    if (InsertRotation) {
+      addRegOffset(BuildMI(MBB, MBBI, DL, TII.get(X86::ROR64mi)), StackPtr, true, 0)
+        .addImm(RotationDistance);
+
+      --MBBI;
+    }
+    if (InsertNop) {
+      BuildMI(MBB, MBBI, DL, TII.get(X86::NOOPL))
+        .addReg(X86::RAX)
+        .addImm(1)
+        .addReg(X86::RAX)
+        .addImm(8)
+        .addReg(0);
+
+      --MBBI;
+    }
+  }
 
   bool NeedsDwarfCFI = (!MF.getTarget().getTargetTriple().isOSDarwin() &&
                         !MF.getTarget().getTargetTriple().isOSWindows()) &&
@@ -3803,6 +3905,11 @@ bool X86FrameLowering::canUseAsEpilogue(const MachineBasicBlock &MBB) const {
   // it as an epilogue.
   if (STI.isTargetWin64() && !MBB.succ_empty() && !MBB.isReturnBlock())
     return false;
+
+  bool InsertRotation, InsertNop;
+  std::tie(InsertRotation, InsertNop) = determineRotation(*MBB.getParent());
+  if (InsertRotation || InsertNop)
+    return !flagsNeedToBePreservedBeforeTheTerminators(MBB);
 
   // Swift async context epilogue has a BTR instruction that clobbers parts of
   // EFLAGS.

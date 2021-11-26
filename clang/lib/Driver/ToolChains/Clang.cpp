@@ -5467,6 +5467,9 @@ void Clang::ConstructJob(Compilation &C, const JobAction &JA,
   Args.addOptOutFlag(CmdArgs, options::OPT_fpreserve_as_comments,
                      options::OPT_fno_preserve_as_comments);
 
+  if (Arg *A = Args.getLastArg(options::OPT_fanti_pirop))
+    A->render(Args, CmdArgs);
+
   if (Arg *A = Args.getLastArg(options::OPT_mregparm_EQ)) {
     CmdArgs.push_back("-mregparm");
     CmdArgs.push_back(A->getValue());

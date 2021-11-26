@@ -201,6 +201,10 @@ public:
   /// non-empty.
   std::string DwarfDebugFlags;
 
+  /// The string to embed in the debug information for the compile unit, if
+  /// non-empty.
+  std::string AntiPIROP;
+
   /// The string containing the commandline for the llvm.commandline metadata,
   /// if non-empty.
   std::string RecordCommandLine;

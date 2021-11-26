@@ -50,6 +50,8 @@ void initializeTarget(PassRegistry&);
 
 void initializeAtomicizePass(PassRegistry&);
 void initializeShmSupportPass(PassRegistry&);
+void initializePIROPTrampolineSplitterPass(PassRegistry&);
+void initializeAAEvalLegacyPassPass(PassRegistry&);
 void initializeAAResultsWrapperPassPass(PassRegistry&);
 void initializeAlwaysInlinerLegacyPassPass(PassRegistry&);
 void initializeAssignmentTrackingAnalysisPass(PassRegistry &);
